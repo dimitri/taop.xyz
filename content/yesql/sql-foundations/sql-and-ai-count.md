@@ -23,18 +23,18 @@ select d.nationality,
 ```
  nationality │ race_count
 ═════════════╪════════════
- British     │       4136
- Italian     │       3357
- French      │       2739
- German      │       2165
- Brazilian   │       1942
- American    │       1278
- Finnish     │        947
- Australian  │        709
+ British     │       4544
+ Italian     │       3417
+ French      │       3072
+ German      │       2403
+ Brazilian   │       1944
+ American    │       1314
+ Finnish     │       1175
+ Spanish     │        895
 (8 rows)
 ```
 
-The query ran. The numbers look reasonable — British drivers have been in F1 since the beginning, so a large number seems plausible. But the F1 championship has had fewer than 1,100 races in its entire history. No nationality can have participated in 4,136 races.
+The query ran. The numbers look reasonable — British drivers have been in F1 since the beginning, so a large number seems plausible. But the F1 championship has had 1,125 races in its entire history, up to 2024. No nationality can have participated in 4,544 races.
 
 The query is not counting races. It is counting rows in the join result.
 
@@ -44,7 +44,7 @@ The query is not counting races. It is counting rows in the join result.
 
 When you join `results` to `races`, each result row stays attached to its race row. A race with twenty drivers produces twenty joined rows — one per driver. `COUNT(*)` then counts those twenty rows, not one race.
 
-For British drivers, there are typically two to four British drivers on the grid in any given season. `COUNT(*)` adds one for each of them. Over seventy-plus years, that accumulates to 4,136 result rows — not 4,136 distinct races.
+For British drivers, there are typically two to four British drivers on the grid in any given season. `COUNT(*)` adds one for each of them. Over seventy-plus years, that accumulates to 4,544 result rows — not 4,544 distinct races.
 
 The correct query uses `COUNT(DISTINCT raceid)`:
 
@@ -62,20 +62,20 @@ select d.nationality,
 ```
  nationality │ race_count
 ═════════════╪════════════
- British     │        953
- French      │        835
- Italian     │        797
- Brazilian   │        791
- German      │        790
- Finnish     │        616
- Australian  │        606
- Austrian    │        559
+ British     │       1102
+ French      │        984
+ German      │        939
+ Italian     │        857
+ Brazilian   │        793
+ Finnish     │        765
+ Australian  │        755
+ Spanish     │        573
 (8 rows)
 ```
 
-953 is the correct answer for British. There have been 953 championship races in which at least one British driver participated — not 4,136.
+1,102 is the correct answer for British. There have been 1,102 championship races in which at least one British driver participated — not 4,544.
 
-The wrong result (4,136) was off by a factor of 4.3. The error was invisible because the number was plausible in isolation.
+The wrong result (4,544) was off by a factor of 4.1. The error was invisible because the number was plausible in isolation.
 
 ### What COUNT(*) is actually doing
 
@@ -83,7 +83,7 @@ SQL's `COUNT(*)` is straightforward: it counts the rows in the relation it opera
 
 To count distinct things after a join, name the thing:
 
-```sql
+```sql {class="norun"}
 count(distinct ra.raceid)    -- distinct races a driver appeared in
 count(distinct d.driverid)   -- distinct drivers who appeared in a race
 count(distinct r.constructorid) -- distinct constructors active in a season
@@ -105,7 +105,7 @@ Many questions that sound like "how many X?" are actually "how many distinct X?"
 
 ### Making the overcounting visible
 
-The two numbers — 4,136 and 953 — are related by exactly the average number of British drivers per race. You can make that relationship explicit:
+The two numbers — 4,544 and 1,102 — are related by exactly the average number of British drivers per race. You can make that relationship explicit:
 
 ```sql
 with per_race as (
@@ -131,21 +131,21 @@ select nationality,
 ```
  nationality │ races │ avg │ median │ p99
 ═════════════╪═══════╪═════╪════════╪══════
- British     │   953 │ 4.3 │    4.0 │ 12.5
- French      │   835 │ 3.3 │    3.0 │  7.0
- Italian     │   797 │ 4.2 │    3.0 │ 14.0
- Brazilian   │   791 │ 2.5 │    2.0 │  4.0
- German      │   790 │ 2.7 │    2.0 │  6.0
- Finnish     │   616 │ 1.5 │    2.0 │  2.0
- Australian  │   606 │ 1.2 │    1.0 │  2.0
+ British     │  1102 │ 4.1 │    4.0 │ 12.0
+ French      │   984 │ 3.1 │    3.0 │  7.0
+ German      │   939 │ 2.6 │    2.0 │  6.0
+ Italian     │   857 │ 4.0 │    3.0 │ 14.0
+ Brazilian   │   793 │ 2.5 │    2.0 │  4.0
+ Finnish     │   765 │ 1.5 │    2.0 │  2.0
+ Australian  │   755 │ 1.2 │    1.0 │  2.0
+ Spanish     │   573 │ 1.6 │    2.0 │  3.0
  Austrian    │   559 │ 1.2 │    1.0 │  3.0
- American    │   469 │ 2.7 │    2.0 │ 34.0
- Belgian     │   426 │ 1.3 │    1.0 │  3.0
+ American    │   505 │ 2.6 │    1.0 │ 34.0
 (10 rows)
 ```
 
-British: 953 races × 4.3 average drivers per race = 4,136. That is exactly the number the first query returned. `COUNT(*)` was not wrong about anything — it correctly counted 4,136 (driver, race) rows. The mistake was treating that count as an answer to "how many races?"
+British: 1,102 races × 4.1 drivers per race on average, before rounding, is 4,544. That is exactly the number the first query returned. `COUNT(*)` was not wrong about anything — it correctly counted 4,544 (driver, race) rows. The mistake was treating that count as an answer to "how many races?"
 
-The p99 column tells an additional story. American drivers appear in 469 distinct races with a p99 of 34 drivers — a trace of the Indianapolis 500 era, when American fields were dominated by local entrants. Finnish drivers cluster tightly at median 2, p99 2: Finnish F1 participation was always a small, elite group. The shape of the distribution says something real about how each nationality has participated in the sport.
+The p99 column tells an additional story. American drivers appear in 505 distinct races with a p99 of 34 drivers — a trace of the Indianapolis 500 era, when American fields were dominated by local entrants. Finnish drivers cluster tightly at median 2, p99 2: Finnish F1 participation was always a small, elite group. The shape of the distribution says something real about how each nationality has participated in the sport.
 
 `COUNT(DISTINCT raceid)` opens the door to this kind of analysis. `COUNT(*)` closes it.

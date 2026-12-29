@@ -1,0 +1,3 @@
+{{- /* The hash of a dataset dump. In its own partial so that partialCached
+        reads each file once, not once per lesson. */ -}}
+{{- readFile . | sha256 -}}

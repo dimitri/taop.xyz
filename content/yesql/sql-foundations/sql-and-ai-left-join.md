@@ -36,7 +36,7 @@ select c.name,
 (10 rows)
 ```
 
-Ten rows. The query ran, returned numbers, and the numbers look correct. But you asked for *all* constructors — including historical ones that never raced in 2017. There are 208 constructors in the database. The query silently dropped 198 of them.
+Ten rows. The query ran, returned numbers, and the numbers look correct. But you asked for *all* constructors — including historical ones that never raced in 2017. There are 212 constructors in the database. The query silently dropped 202 of them.
 
 ### Why the LEFT JOIN did nothing
 
@@ -83,16 +83,16 @@ select c.name,
  Embassy Hill              │            0
  March                     │            0
 ...
-(208 rows)
+(212 rows)
 ```
 
-Now the subquery `yr` collects 2017 results only. The outer join then asks: "does this constructor appear in `yr`?" For the 198 constructors that never raced in 2017, the answer is no — and their `yr.points` column is NULL. `COALESCE(NULL, 0)` produces the zero you asked for.
+Now the subquery `yr` collects 2017 results only. The outer join then asks: "does this constructor appear in `yr`?" For the 202 constructors that never raced in 2017, the answer is no — and their `yr.points` column is NULL. `COALESCE(NULL, 0)` produces the zero you asked for.
 
 ### The diagnostic question
 
 Whenever you see a `LEFT JOIN` in AI-generated code, check whether the `WHERE` clause references a column from the right-side table. If it does, and the condition does not explicitly allow NULLs (`IS NULL` or `IS NOT DISTINCT FROM`), the outer join is neutralized.
 
-```sql
+```sql {class="norun"}
 -- Outer join neutralized: ra.year filters out NULL rows from unmatched left-side rows
 left join f1db.races ra on ra.raceid = r.raceid
 where ra.year = 2017                             -- ← drops unmatched rows

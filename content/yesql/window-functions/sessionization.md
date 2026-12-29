@@ -102,7 +102,7 @@ island labels.
 
 ### The general pattern
 
-```sql
+```sql {class="norun"}
 sum(case when <boundary_condition> then 1 else 0 end)
   over(partition by <entity> order by <time_col>)
 as session_id

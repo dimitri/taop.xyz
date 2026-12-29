@@ -23,7 +23,7 @@
   <text x="18" y="89"  fill="#888" font-size="10" font-family="ui-monospace,monospace">forename</text>
   <text x="18" y="107" fill="#888" font-size="10" font-family="ui-monospace,monospace">surname</text>
 
-  <text x="89" y="144" text-anchor="middle" fill="#b8a8cc" font-size="9" font-family="ui-sans-serif,sans-serif">~ 850 rows</text>
+  <text x="89" y="144" text-anchor="middle" fill="#b8a8cc" font-size="9" font-family="ui-sans-serif,sans-serif">~ 860 rows</text>
 
   <!-- ── f1db.results (center, highlighted) ── -->
   <rect x="228" y="10" width="188" height="138" rx="3" fill="#ede8f2" stroke="#8b6fb0" stroke-width="1.5"/>
@@ -45,7 +45,7 @@
   <text x="238" y="107" fill="#888" font-size="10" font-family="ui-monospace,monospace">constructorid</text>
   <text x="238" y="125" fill="#888" font-size="10" font-family="ui-monospace,monospace">points</text>
 
-  <text x="322" y="162" text-anchor="middle" fill="#7c5c9e" font-size="9" font-family="ui-sans-serif,sans-serif">~ 23,000 rows</text>
+  <text x="322" y="162" text-anchor="middle" fill="#7c5c9e" font-size="9" font-family="ui-sans-serif,sans-serif">~ 26,600 rows</text>
 
   <!-- ── f1db.races ── -->
   <rect x="468" y="10" width="156" height="120" rx="3" fill="#f8f7f9" stroke="#c5bbcf" stroke-width="1"/>
@@ -60,7 +60,7 @@
   <text x="478" y="89"  fill="#888" font-size="10" font-family="ui-monospace,monospace">name</text>
   <text x="478" y="107" fill="#888" font-size="10" font-family="ui-monospace,monospace">date</text>
 
-  <text x="546" y="144" text-anchor="middle" fill="#b8a8cc" font-size="9" font-family="ui-sans-serif,sans-serif">~ 976 rows</text>
+  <text x="546" y="144" text-anchor="middle" fill="#b8a8cc" font-size="9" font-family="ui-sans-serif,sans-serif">1,125 rows</text>
 
   <!-- ── Join arrow: drivers → results (ON driverid, 1:N) ── -->
   <line x1="170" y1="67" x2="226" y2="68" stroke="#9e8fb0" stroke-width="1.5" marker-end="url(#cj-a)"/>
@@ -88,12 +88,12 @@
   <!-- left: COUNT(*) -->
   <text x="163" y="217" text-anchor="middle" fill="#555" font-size="9.5" font-family="ui-monospace,monospace">COUNT(*)</text>
   <text x="163" y="232" text-anchor="middle" fill="#999" font-size="8.5" font-family="ui-sans-serif,sans-serif">counts every (driver, race) pair</text>
-  <text x="163" y="260" text-anchor="middle" fill="#b45309" font-size="28" font-family="ui-sans-serif,sans-serif" font-weight="bold">4,136</text>
+  <text x="163" y="260" text-anchor="middle" fill="#b45309" font-size="28" font-family="ui-sans-serif,sans-serif" font-weight="bold">4,544</text>
   <text x="163" y="275" text-anchor="middle" fill="#b45309" font-size="9"  font-family="ui-sans-serif,sans-serif">wrong for "how many races?"</text>
 
   <!-- right: COUNT(DISTINCT raceid) -->
   <text x="483" y="217" text-anchor="middle" fill="#555" font-size="9.5" font-family="ui-monospace,monospace">COUNT(DISTINCT ra.raceid)</text>
   <text x="483" y="232" text-anchor="middle" fill="#999" font-size="8.5" font-family="ui-sans-serif,sans-serif">deduplicates before counting</text>
-  <text x="483" y="260" text-anchor="middle" fill="#256a40" font-size="28" font-family="ui-sans-serif,sans-serif" font-weight="bold">953</text>
+  <text x="483" y="260" text-anchor="middle" fill="#256a40" font-size="28" font-family="ui-sans-serif,sans-serif" font-weight="bold">1,102</text>
   <text x="483" y="275" text-anchor="middle" fill="#256a40" font-size="9"  font-family="ui-sans-serif,sans-serif">distinct races with British drivers</text>
 </svg>

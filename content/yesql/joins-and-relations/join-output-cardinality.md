@@ -32,9 +32,9 @@ select c.name                    as constructor,
 ```
  constructor │ result_rows
 ═════════════╪═════════════
- Ferrari     │        2130
- McLaren     │        1615
- Williams    │        1369
+ Ferrari     │        2420
+ McLaren     │        1905
+ Williams    │        1658
  Tyrrell     │         881
  Team Lotus  │         871
 (5 rows)
@@ -68,11 +68,11 @@ select c.name                        as constructor,
 ```
  constructor │ races_entered │ distinct_drivers
 ═════════════╪═══════════════╪══════════════════
- Ferrari     │           946 │               95
- McLaren     │           775 │               51
- Williams    │           689 │               53
+ Ferrari     │          1091 │               98
+ McLaren     │           920 │               55
+ Williams    │           834 │               62
  Tyrrell     │           433 │               47
- Team Lotus  │           395 │               61
+ Sauber      │           410 │               30
 (5 rows)
 ```
 
@@ -175,7 +175,7 @@ Each CTE produces one row per (constructor, year) before any join happens.
 The year filter is written once in the outer `WHERE` — PostgreSQL pushes it
 into both CTEs automatically. `EXPLAIN` makes that visible:
 
-```sql
+```sql {class="norun"}
 EXPLAIN
 with season_points as ( ... ),
      entries       as ( ... )

@@ -45,9 +45,9 @@ select nationality,
 ```
  nationality │ drivers │                    anomaly
 ═════════════╪═════════╪═══════════════════════════════════════════════
- British     │     162 │ renaming 'British' requires updating 162 rows
- French      │      72 │ renaming 'French' requires updating 72 rows
- German      │      49 │ renaming 'German' requires updating 49 rows
+ British     │     166 │ renaming 'British' requires updating 166 rows
+ French      │      74 │ renaming 'French' requires updating 74 rows
+ German      │      50 │ renaming 'German' requires updating 50 rows
 (3 rows)
 ```
 

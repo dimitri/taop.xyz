@@ -86,6 +86,20 @@ boots with `search_path=public` regardless) — so
 `layouts/partials/yesql/pglite.html`'s loader issues a plain `SET
 search_path TO <dataset>, public;` itself, on every connection.
 
+## Refreshing a dataset
+
+`make f1db` (or `chinook`, `magic`), then commit the new `.sql.gz`. The
+seeded image is only pulled if this machine has none, so `docker pull` it
+first to get its latest data. F1 results currently run from 1950 to 2024,
+without the last nine races of 2017.
+
+Readers keep the dataset they loaded in their browser's IndexedDB. The page
+names that copy after the dump's hash, so a new file reaches everybody the
+next time they load it, and the old copy is dropped. Nothing to bump by hand.
+
+New data changes results: check the output printed under each query in the
+lessons that use it, and the figures quoted in their text.
+
 ## Datasets
 
 | File | Schema(s) | Used by |

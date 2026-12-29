@@ -46,11 +46,12 @@ select extract('year' from date_trunc('decade', date)) as decade,
    1980 │   156
    1990 │   162
    2000 │   174
-   2010 │   156
-(7 rows)
+   2010 │   198
+   2020 │   107
+(8 rows)
 ```
 
-The output has exactly seven rows — one per decade — regardless of how many individual race rows fed into each group. This is what `GROUP BY` does: compress many rows of detail into one summary row per group.
+The output has exactly eight rows — one per decade, the last one still in progress — regardless of how many individual race rows fed into each group. This is what `GROUP BY` does: compress many rows of detail into one summary row per group.
 
 ### Aggregate functions
 
@@ -74,11 +75,13 @@ order by wins desc
 ```
  code │ forename │  surname   │ wins
 ══════╪══════════╪════════════╪══════
+ HAM  │ Lewis    │ Hamilton   │  100
  MSC  │ Michael  │ Schumacher │   91
- HAM  │ Lewis    │ Hamilton   │   57
- ¤    │ Alain    │ Prost      │   51
+ VER  │ Max      │ Verstappen │   61
 (3 rows)
 ```
+
+If you follow the sport, you know Hamilton and Verstappen have won a few more than that. The query is right about the data it was given: this dataset runs to the end of 2024 but has no results for the last nine races of 2017. An aggregate cannot tell you about rows that are missing.
 
 The `WHERE` clause runs before `GROUP BY`: only winning results enter the aggregation. Each `driverid` group then collapses to a single row carrying the count of rows that survived the filter.
 
@@ -107,16 +110,16 @@ The fix is either to add the column to `GROUP BY`, or to aggregate it with `MIN`
 ```
 
 ```
- year │ races │ first_circuit_alpha  │    last_circuit_alpha
-══════╪═══════╪══════════════════════╪══════════════════════════
- 2017 │    20 │ Abu Dhabi Grand Prix │ United States Grand Prix
- 2016 │    21 │ Abu Dhabi Grand Prix │ United States Grand Prix
- 2015 │    19 │ Abu Dhabi Grand Prix │ United States Grand Prix
- 2014 │    19 │ Abu Dhabi Grand Prix │ United States Grand Prix
- 2013 │    19 │ Abu Dhabi Grand Prix │ United States Grand Prix
- 2012 │    20 │ Abu Dhabi Grand Prix │ United States Grand Prix
- 2011 │    19 │ Abu Dhabi Grand Prix │ Turkish Grand Prix
- 2010 │    19 │ Abu Dhabi Grand Prix │ Turkish Grand Prix
+ year │ races │     first_circuit_alpha     │    last_circuit_alpha
+══════╪═══════╪═════════════════════════════╪══════════════════════════
+ 2024 │    24 │ Abu Dhabi Grand Prix        │ United States Grand Prix
+ 2023 │    22 │ Abu Dhabi Grand Prix        │ United States Grand Prix
+ 2022 │    22 │ Abu Dhabi Grand Prix        │ United States Grand Prix
+ 2021 │    22 │ Abu Dhabi Grand Prix        │ United States Grand Prix
+ 2020 │    17 │ 70th Anniversary Grand Prix │ Tuscan Grand Prix
+ 2019 │    21 │ Abu Dhabi Grand Prix        │ United States Grand Prix
+ 2018 │    21 │ Abu Dhabi Grand Prix        │ United States Grand Prix
+ 2017 │    20 │ Abu Dhabi Grand Prix        │ United States Grand Prix
 (8 rows)
 ```
 
