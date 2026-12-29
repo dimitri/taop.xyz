@@ -221,14 +221,15 @@
       el.innerHTML = '<div class="pglite-msg ok">Query OK — ' + (result?.affectedRows || 0) + ' row(s) affected.</div>';
       return;
     }
-    const fields = result.fields || Object.keys(result.rows[0]).map(n => ({ name: n }));
+    // Rows are arrays (see rowMode below), read by position: two columns
+    // can have the same name.
+    const fields = result.fields;
     let h = '<div class="pglite-results-scroll"><table class="pglite-table"><thead><tr>';
     for (const f of fields) h += '<th>' + escHtml(f.name) + '</th>';
     h += '</tr></thead><tbody>';
     for (const row of result.rows) {
       h += '<tr>';
-      for (const f of fields) {
-        const v = row[f.name];
+      for (const v of row) {
         h += v == null ? '<td><span class="pglite-null">NULL</span></td>' : '<td>' + escHtml(String(v)) + '</td>';
       }
       h += '</tr>';
@@ -331,7 +332,9 @@
         status.textContent = 'Running…';
         const t0 = performance.now();
         try {
-          const result = await _db.query(code.textContent.trim());
+          // PGlite's default is one object per row, keyed by column name,
+          // which keeps only the last of two columns with the same name.
+          const result = await _db.query(code.textContent.trim(), [], { rowMode: 'array' });
           status.textContent = Math.round(performance.now() - t0) + ' ms';
           renderResults(results, result);
         } catch (err) {
