@@ -82,7 +82,9 @@ SQL/JSON path expressions (PostgreSQL 12+) navigate inside documents using
 select count(*)
   from magic.cards
  where data @? '$.subtypes[*] ? (@ == "Dragon")';
+```
 
+```sql
 -- @@: cards whose converted mana cost exceeds 8
 select distinct data ->> 'name' as name,
        (data ->> 'cmc')::int    as cmc
@@ -90,7 +92,9 @@ select distinct data ->> 'name' as name,
  where data @@ '$.cmc > 8'
  order by cmc desc, name
  limit 6;
+```
 
+```sql
 -- jsonb_path_query: extract each matching subtype element
 select distinct data ->> 'name'                          as card,
        jsonb_path_query(data, '$.subtypes[*]')::text     as subtype

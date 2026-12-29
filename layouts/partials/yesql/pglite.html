@@ -5,6 +5,13 @@
 {{ if and (not $url) (or (eq $ds "chinook") (in $ds "chinook")) }}{{ $url = $.Site.Params.pglite_chinook_url | default "/data/pglite/chinook.sql.gz" }}{{ end }}
 {{ if and (not $url) (or (eq $ds "magic") (in $ds "magic")) }}{{ $url = $.Site.Params.pglite_magic_url | default "/data/pglite/magic.sql.gz" }}{{ end }}
 {{ if $url }}
+{{/* The dump's own hash names the reader's IndexedDB copy of it, and
+     busts the HTTP cache: replacing the file is all it takes for
+     everybody to get the new one. Without it a returning reader keeps
+     the dataset they loaded the first time, forever. */}}
+{{ $file := printf "static%s" $url }}
+{{ $version := "0" }}
+{{ if fileExists $file }}{{ $version = substr (partialCached "yesql/pglite-version.html" $file $file | strings.TrimSpace) 0 12 }}{{ end }}
 <style>
   /* ─── Runnable SQL blocks: same shape as app.taop.xyz's .code-block —
        header (label + PGlite load/status control + copy button), the
@@ -155,6 +162,13 @@
   .pglite-msg.error { color: #a4454f; background: #fff; font-family: 'JetBrains Mono', monospace; font-size: .8rem; }
   .pglite-msg.ok { color: #22a06b; background: #fff; }
   .pglite-row-count { padding: 6px 16px 14px; font-size: .75rem; color: #6b8386; }
+  /* Which statement a result belongs to, in a block that has several. */
+  .pglite-statement {
+    margin: 12px 16px 6px; font: .8rem 'JetBrains Mono', monospace;
+    color: #93a1a1; white-space: pre-wrap;
+  }
+  .pglite-statement + div .pglite-table { margin: 8px 0; }
+  .pglite-statement + div .pglite-row-count { display: none; }
 </style>
 
 <script src="/js/explain-visualizer.js"></script>
@@ -162,6 +176,9 @@
 (function () {
   const ds = {{ $ds }};
   const datasetUrl = {{ $url }};
+  const version = {{ $version }};
+  const storePrefix = 'taop-' + ds;
+  const storeName = storePrefix + '-' + version;
   let _db = null;
   let state = 'idle'; // idle | loading | ready | error
   let errorText = '';
@@ -216,7 +233,56 @@
     document.querySelectorAll('.code-block-run, .code-block-explain').forEach((b) => { b.disabled = state !== 'ready'; });
   }
 
+  // ── One block can hold several statements, and PGlite's query() takes
+  //    one at a time. Split on the semicolons that end a statement, not
+  //    the ones inside a comment, a string, a quoted name or a
+  //    dollar-quoted body. Comments are dropped: they are on the page
+  //    already, and what is left labels the result. ───────────────────
+  function splitStatements(sql) {
+    const token = /--[^\n]*|\/\*[\s\S]*?\*\/|'(?:[^']|'')*'|"(?:[^"]|"")*"|\$(\w*)\$[\s\S]*?\$\1\$|;|[^]/g;
+    const statements = [''];
+    for (const [t] of sql.matchAll(token)) {
+      if (t === ';') statements.push('');
+      else if (t.startsWith('--') || t.startsWith('/*')) statements[statements.length - 1] += ' ';
+      else statements[statements.length - 1] += t;
+    }
+    return statements.map((s) => s.trim()).filter(Boolean);
+  }
+
+  // What EXPLAIN accepts, or what already is one. CREATE INDEX is not in
+  // the list: "explain create index" is a syntax error.
+  const EXPLAINABLE = /^(explain|select|with|values|table|insert|update|delete|merge)\b/i;
+
+  // One table per statement, each under the statement it answers. A
+  // failure stops there, below the results already obtained.
+  async function runStatements(el, statements) {
+    el.innerHTML = '';
+    for (const sql of statements) {
+      if (statements.length > 1) {
+        const label = document.createElement('div');
+        label.className = 'pglite-statement';
+        label.textContent = sql;
+        el.appendChild(label);
+      }
+      const out = document.createElement('div');
+      el.appendChild(out);
+      try {
+        // PGlite's default is one object per row, keyed by column name,
+        // which keeps only the last of two columns with the same name.
+        renderResults(out, await _db.query(sql, [], { rowMode: 'array' }));
+      } catch (err) {
+        renderError(out, err.message);
+        return;
+      }
+    }
+  }
+
   function renderResults(el, result) {
+    // A query that matches nothing is an answer, not a command.
+    if (result?.fields?.length && result.rows.length === 0) {
+      el.innerHTML = '<div class="pglite-msg ok">0 rows</div>';
+      return;
+    }
     if (!result || !result.rows || result.rows.length === 0) {
       el.innerHTML = '<div class="pglite-msg ok">Query OK — ' + (result?.affectedRows || 0) + ' row(s) affected.</div>';
       return;
@@ -274,11 +340,16 @@
   //    (label + inline PGlite status/load control + copy button) and an
   //    actions row (Run + status) — the Chroma-rendered <pre>/<code>
   //    itself is left untouched, just seated inside the new wrapper, so
-  //    PGlite lives *in* the block readers already see. ─────────────────
+  //    PGlite lives *in* the block readers already see.
+  //
+  //    A fragment that illustrates a point and cannot run on its own is
+  //    fenced ```sql {class="norun"} in the lesson: same block, same copy
+  //    button, no Run, no Explain and no dataset to load. ─────────────
   function wrapCodeBlocks() {
     document.querySelectorAll('.lesson_content .highlight').forEach((highlightDiv) => {
       const code = highlightDiv.querySelector('code.language-sql');
       if (!code || highlightDiv.closest('.pglite-code-block')) return;
+      const runnable = !highlightDiv.classList.contains('norun');
 
       const wrapper = document.createElement('div');
       wrapper.className = 'pglite-code-block';
@@ -289,7 +360,7 @@
       header.innerHTML =
         '<span class="code-block-label-group">' +
           '<span class="code-block-label">SQL</span>' +
-          '<span class="pglite-inline"></span>' +
+          (runnable ? '<span class="pglite-inline"></span>' : '') +
         '</span>';
       const copyBtn = document.createElement('button');
       copyBtn.type = 'button';
@@ -302,6 +373,9 @@
       wrapper.appendChild(header);
 
       wrapper.appendChild(highlightDiv);
+      if (!runnable) return;
+
+      const statements = splitStatements(code.textContent);
 
       const actions = document.createElement('div');
       actions.className = 'code-block-actions';
@@ -318,7 +392,8 @@
       const status = document.createElement('span');
       status.className = 'code-block-status';
       actions.appendChild(runBtn);
-      actions.appendChild(explainBtn);
+      // One plan, for one statement that has one.
+      if (statements.length === 1 && EXPLAINABLE.test(statements[0])) actions.appendChild(explainBtn);
       actions.appendChild(status);
       wrapper.appendChild(actions);
 
@@ -332,14 +407,8 @@
         status.textContent = 'Running…';
         const t0 = performance.now();
         try {
-          // PGlite's default is one object per row, keyed by column name,
-          // which keeps only the last of two columns with the same name.
-          const result = await _db.query(code.textContent.trim(), [], { rowMode: 'array' });
+          await runStatements(results, statements);
           status.textContent = Math.round(performance.now() - t0) + ' ms';
-          renderResults(results, result);
-        } catch (err) {
-          status.textContent = '';
-          renderError(results, err.message);
         } finally {
           runBtn.disabled = false;
         }
@@ -357,7 +426,7 @@
         explainBtn.disabled = true;
         status.textContent = 'Explaining…';
         try {
-          const sql = code.textContent.trim();
+          const sql = statements[0];
           // Some lessons' own example query already *is* an EXPLAIN
           // (teaching EXPLAIN itself, e.g. json-and-denormalized-types.md)
           // — don't wrap an explain around an explain, Postgres rejects
@@ -382,6 +451,20 @@
     renderAllInlineStatus();
   }
 
+  // Copies of this dataset saved by an earlier version of the page. Best
+  // effort: a browser without databases(), or a tab still using the old
+  // one, only costs the reader some disk space.
+  async function dropOldStores() {
+    try {
+      for (const { name } of await indexedDB.databases()) {
+        const store = name.replace('/pglite/', '');
+        if ((store === storePrefix || store.startsWith(storePrefix + '-')) && store !== storeName) {
+          indexedDB.deleteDatabase(name);
+        }
+      }
+    } catch (e) { /* see above */ }
+  }
+
   async function loadPGlite() {
     if (state === 'loading' || state === 'ready') return;
     state = 'loading';
@@ -389,7 +472,7 @@
 
     try {
       const { PGlite } = await import('https://cdn.jsdelivr.net/npm/@electric-sql/pglite/dist/index.js');
-      _db = new PGlite('idb://taop-' + ds);
+      _db = new PGlite('idb://' + storeName);
       await _db.waitReady;
       // The dump loads tables into a schema named after the dataset (so
       // several datasets can coexist in one PGlite build without name
@@ -408,7 +491,7 @@
       const tableCount = parseInt(check.rows[0].n, 10);
 
       if (tableCount === 0) {
-        const resp = await fetch(datasetUrl);
+        const resp = await fetch(datasetUrl + '?v=' + version);
         if (!resp.ok) throw new Error('HTTP ' + resp.status + ' fetching ' + datasetUrl);
         const sql = await decompress(resp);
         await _db.exec(sql);
@@ -421,6 +504,7 @@
       }
 
       state = 'ready';
+      dropOldStores();
     } catch (err) {
       state = 'error';
       errorText = err.message;

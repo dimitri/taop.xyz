@@ -41,13 +41,44 @@ SQL works in *three-valued logic*: a comparison involving NULL is neither true n
 
 The practical consequence: a `WHERE` clause keeps only rows where the condition evaluates to `true`. If it evaluates to `false` *or* to `null`, the row is excluded. This is why `WHERE col = NULL` never matches anything — `NULL = NULL` evaluates to null, not true, so every row is dropped.
 
+Most Formula One drivers raced before the three-letter codes you see on today's timing screens, so their `code` is NULL. Ask for them with `=` and you get nothing, whatever the data holds:
+
 ```sql
 -- This returns zero rows, always:
-SELECT * FROM drivers WHERE nationality = NULL;
-
--- This is what you want:
-SELECT * FROM drivers WHERE nationality IS NULL;
+select forename, surname, code
+  from drivers
+ where code = null;
 ```
+
+```
+ forename │ surname │ code
+══════════╪═════════╪══════
+(0 rows)
+```
+
+Ask with `IS NULL` and they are there, 757 of the 864 drivers without the `LIMIT`:
+
+```sql
+-- This is what you want:
+select forename, surname, code
+  from drivers
+ where code is null
+ order by surname
+ limit 5;
+```
+
+```
+ forename │  surname  │ code
+══════════╪═══════════╪══════
+ Carlo    │ Abate     │ ¤
+ George   │ Abecassis │ ¤
+ Kenny    │ Acheson   │ ¤
+ Philippe │ Adams     │ ¤
+ Walt     │ Ader      │ ¤
+(5 rows)
+```
+
+The TAOP lab's `.psqlrc` sets `\pset null '¤'`, so NULL values are displayed as `¤` rather than a blank cell. You can set the same in your own psql session with `\pset null '¤'`, or use any string you like (`\pset null 'NULL'` is common).
 
 `IS NULL` and `IS NOT NULL` are the two-valued operators designed for this: they always return true or false, never null.
 
@@ -69,31 +100,29 @@ select c.name as circuit,
   from f1db.circuits c
   left join f1db.races r on r.circuitid = c.circuitid
                         and r.year = 2023
- order by r.name nulls last
+ order by c.circuitid
  limit 12;
 ```
 
 ```
-                circuit               │        race_2023
-══════════════════════════════════════╪══════════════════════════════
- Albert Park Grand Prix Circuit       │ Australian Grand Prix
- Baku City Circuit                    │ Azerbaijan Grand Prix
- Circuit de Barcelona-Catalunya       │ Spanish Grand Prix
- Circuit de Monaco                    │ Monaco Grand Prix
- Circuit of the Americas              │ United States Grand Prix
- Hungaroring                          │ Hungarian Grand Prix
- Ain-Diab                             │ ¤
- Aida                                 │ ¤
- Aintree                              │ ¤
- Avus                                 │ ¤
- Brands Hatch                         │ ¤
- Buenos Aires                         │ ¤
+            circuit             │       race_2023
+════════════════════════════════╪═══════════════════════
+ Albert Park Grand Prix Circuit │ Australian Grand Prix
+ Sepang International Circuit   │ ¤
+ Bahrain International Circuit  │ Bahrain Grand Prix
+ Circuit de Barcelona-Catalunya │ Spanish Grand Prix
+ Istanbul Park                  │ ¤
+ Circuit de Monaco              │ Monaco Grand Prix
+ Circuit Gilles Villeneuve      │ Canadian Grand Prix
+ Circuit de Nevers Magny-Cours  │ ¤
+ Silverstone Circuit            │ British Grand Prix
+ Hockenheimring                 │ ¤
+ Hungaroring                    │ Hungarian Grand Prix
+ Valencia Street Circuit        │ ¤
 (12 rows)
 ```
 
-The TAOP lab's `.psqlrc` sets `\pset null '¤'`, so NULL values are displayed as `¤` rather than a blank cell. You can set the same in your own psql session with `\pset null '¤'`, or use any string you like (`\pset null 'NULL'` is common).
-
-The `¤` rows — Ain-Diab, Aintree, Avus and the rest — never matched the join condition `circuitid = c.circuitid AND year = 2023`. The database found no race for them in 2023, so PostgreSQL fills every right-side column with NULL. This is the *absent* meaning: not unknown, but definitively not there.
+The `¤` rows — Sepang, Istanbul Park, Magny-Cours and the rest — never matched the join condition `circuitid = c.circuitid AND year = 2023`. The database found no race for them in 2023, so PostgreSQL fills every right-side column with NULL. This is the *absent* meaning: not unknown, but definitively not there.
 
 To find only circuits that dropped off the 2023 calendar, add `WHERE r.raceid IS NULL` (not `WHERE r.raceid = NULL`, which would match nothing).
 
@@ -153,7 +182,7 @@ select d.surname, res.position
  order by res.position asc nulls last;   -- same as the default for ASC
 ```
 
-```sql
+```sql {class="norun"}
 -- Same intent, reversed: slowest finisher first, DNFs still at the bottom
  order by res.position desc nulls last;  -- explicit: overrides the DESC default
 ```
@@ -174,19 +203,25 @@ Jeff Davis's 2009 post [*What is the deal with NULLs?*](http://thoughts.davisjef
     -- Broken: returns nothing if any constructor.nationality is NULL
     select surname from f1db.drivers
      where nationality not in (select nationality from f1db.constructors);
+    ```
 
+    ```sql
     -- Fix 1 — NOT EXISTS: correlated subquery, NULL-safe by design
     select d.surname from f1db.drivers d
      where not exists (
        select 1 from f1db.constructors c
         where c.nationality = d.nationality
      );
+    ```
 
+    ```sql
     -- Fix 2 — <> ALL with an array literal or parameter
     --   (idiomatic when the exclusion list is known at call time)
     select surname from f1db.drivers
      where nationality <> all(array['British', 'German', 'French']);
+    ```
 
+    ```sql
     -- or when the list comes from another table, build the array with array_agg:
     with excluded as (
       select array_agg(nationality) as nats
@@ -218,7 +253,9 @@ Jeff Davis's 2009 post [*What is the deal with NULLs?*](http://thoughts.davisjef
       from f1db.circuits c
       left join f1db.races r on r.circuitid = c.circuitid and r.year = 2099
      limit 3;
+    ```
 
+    ```sql
     -- COUNT returns 0; SUM returns NULL
     select count(*), sum(position)
       from f1db.results
